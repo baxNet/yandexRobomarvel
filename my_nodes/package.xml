@@ -7,6 +7,8 @@
   <maintainer email="student@todo.todo">student</maintainer>
   <license>MIT</license>
 
+  <depend>geometry_msgs</depend>
+
   <depend>sensor_msgs</depend>
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
