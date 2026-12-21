@@ -41,6 +41,8 @@ setup(
             'obstacle_sectors = my_nodes.obstacle_sectors:main',
             'map_coverage = my_nodes.map_coverage:main',
             'loc_error = my_nodes.loc_error:main',
+            'loc_jump = my_nodes.loc_jump:main',
+
         ],
     },
 )
