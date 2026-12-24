@@ -52,6 +52,7 @@ def launch_setup(context, *args, **kwargs):
         raise RuntimeError(f"Файл мира не найден: {world}")
     odom_mode = LaunchConfiguration("odom").perform(context)
     slam_mode = LaunchConfiguration("slam").perform(context)
+    use_nav = LaunchConfiguration("nav").perform(context).lower() in ("true", "1", "yes")
     if odom_mode == "perfect" and slam_mode in ("mapping", "localization"):
         raise RuntimeError(
             "Режимы mapping и localization требуют odom:=icp; "
@@ -78,6 +79,8 @@ def launch_setup(context, *args, **kwargs):
     urdf_path = os.path.join(share, "urdf", "robot.urdf")
     with open(urdf_path, "r", encoding="utf-8") as fh:
         robot_description = fh.read()
+    
+    nav2_params = os.path.join(share, "config", "nav2.yaml")
 
     perfect_odom = odom_mode == "perfect"
     nodes = []
@@ -194,6 +197,34 @@ def launch_setup(context, *args, **kwargs):
                 "--frame-id", "map", "--child-frame-id", "odom",
             ],
         ))
+    if use_nav:
+        for pkg, exe, name in [
+            ("nav2_controller", "controller_server", "controller_server"),
+            ("nav2_planner", "planner_server", "planner_server"),
+            ("nav2_behaviors", "behavior_server", "behavior_server"),
+            ("nav2_bt_navigator", "bt_navigator", "bt_navigator"),
+        ]:
+            nodes.append(Node(
+                package=pkg, executable=exe, name=name, output="screen",
+                parameters=[nav2_params],
+            ))
+
+        nodes.append(Node(
+            package="nav2_lifecycle_manager", executable="lifecycle_manager",
+            name="lifecycle_manager_navigation", output="screen",
+            parameters=[{
+                "autostart": True,
+                "node_names": [
+                    "controller_server",
+                    "planner_server",
+                    "behavior_server",
+                    "bt_navigator",
+                ],
+                "bond_timeout": 20.0,
+                "attempt_respawn_reconnection": True,
+            }],
+        ))
+
     return nodes
 
 
@@ -205,5 +236,6 @@ def generate_launch_description():
         DeclareLaunchArgument("slam", default_value="mapping",
                               choices=["mapping", "localization", "off"]),
         DeclareLaunchArgument("db", default_value=""),
+        DeclareLaunchArgument("nav", default_value="true"),
         OpaqueFunction(function=launch_setup),
     ])
